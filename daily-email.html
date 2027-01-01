@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prospere Daily Email</title>
+<style>
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0d0d0d;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
+  .box{max-width:420px;padding:32px 24px}
+  .brand{color:#2dd4bf;letter-spacing:3px;font-weight:bold;font-size:13px}
+  h1{font-size:24px;margin:10px 0 12px}
+  p{color:#cfcfcf;line-height:1.55;font-size:15px}
+  button{background:#14b8a6;color:#fff;border:0;font-weight:bold;padding:14px 28px;border-radius:26px;font-size:16px;margin:14px 0;cursor:pointer}
+  button:disabled{opacity:.6}
+</style></head>
+<body><div class="box">
+  <div class="brand">PROSPERE</div>
+  <h1 id="title">Daily Email</h1>
+  <p id="text"></p>
+  <button id="go" style="display:none"></button>
+</div>
+<script>
+  var FUNCTION_URL = 'https://pevogpnjshtbemzwtrsz.functions.supabase.co/daily-email-link';
+  var q = new URLSearchParams(location.search);
+  var action = q.get('a'), token = q.get('t');
+  var title = document.getElementById('title'), text = document.getElementById('text'), go = document.getElementById('go');
+
+  var COPY = {
+    confirm: { title: 'Start your Daily Email?', text: "Each morning you'll get your streak, what's coming up, your scores and two ideas from My How. It only holds numbers and dates.", button: 'Yes, start my Daily Email',
+               done: ['You\'re all set', 'Your first Daily Email arrives tomorrow morning around 7am. Open Prospere once today so it has your latest numbers.'] },
+    stop:    { title: 'Stop the Daily Email?', text: "You won't get the Daily Email any more. Your usual reminders come back the next time you open Prospere.", button: 'Stop my Daily Email',
+               done: ['Daily Email stopped', "You won't get it any more. You can turn it back on any time in Prospere: Settings, then Notifications."] },
+  };
+
+  function show(t, p) { title.textContent = t; text.textContent = p; go.style.display = 'none'; }
+
+  var c = COPY[action];
+  if (!c || !token) {
+    show('This link is incomplete', 'Please use the link exactly as it came in the email.');
+  } else {
+    title.textContent = c.title; text.textContent = c.text; go.textContent = c.button; go.style.display = 'inline-block';
+    go.onclick = function () {
+      go.disabled = true;
+      fetch(FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: action, token: token }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (res.ok) return show(c.done[0], c.done[1]);
+          if (action === 'confirm') show('This link has expired', 'Open Prospere and tap Turn On Daily Email again (Settings, then Notifications) to get a new link.');
+          else show('Already stopped', "This Daily Email is already off.");
+        })
+        .catch(function () { go.disabled = false; text.textContent = "We couldn't reach Prospere. Check your connection and tap the button again."; });
+    };
+  }
+</script>
+</body></html>
